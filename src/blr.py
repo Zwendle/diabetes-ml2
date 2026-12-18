@@ -12,8 +12,7 @@ def sigmod(z):
 
 class BayesianLogisticRegression:
     def __init__(self, alpha=1.0, intercept_alpha=1e-2, max_iter=100, tol=1e-8, seed=0):
-        """alpha: prior precision on feature weights (larger = stronger shrinkage).
-        intercept_alpha: prior precision on the intercept (kept small, so it is barely penalized)."""
+        """alpha is the prior precision on feature weights and intercept_alpha is the prior precision on intercept"""
         self.alpha, self.intercept_alpha = alpha, intercept_alpha
         self.max_iter, self.tol = max_iter, tol
         self.rng = np.random.default_rng(seed)
@@ -43,7 +42,7 @@ class BayesianLogisticRegression:
             grad = Phi.T @ (p - y) + a0 * w
             H = (Phi * (p * (1 - p))[:, None]).T @ Phi + np.diag(a0)
             step = np.linalg.solve(H, grad)
-            t = 1.0                                   # backtracking line search
+            t = 1.0 ## backtracking line searching
             while True:
                 w_new = w - t * step
                 f_new = self.neg_log_post(Phi, y, w_new, a0)
@@ -56,8 +55,8 @@ class BayesianLogisticRegression:
                 break
         p = sigmod(Phi @ w)
         H = (Phi * (p * (1 - p))[:, None]).T @ Phi + np.diag(a0)
-        self.m = w                                    # posterior mean (MAP)
-        self.S = np.linalg.inv(H)                     # posterior covariance
+        self.m = w ## posterior mean
+        self.S = np.linalg.inv(H) ## posterior covariance
         self._H, self._a0, self.n_iter_ = H, a0, it + 1
         self._map_nlp = f
         self.n_features_ = d - 1
@@ -71,13 +70,13 @@ class BayesianLogisticRegression:
         return mu, np.einsum("ij,jk,ik->i", Phi, self.S, Phi)
 
     def predict_proba(self, X):
-        """Posterior predictive P(y=1|x) using MacKay's probit approximation:
-        sigmoid(mu / sqrt(1 + pi*var/8)). Uncertain inputs get pulled toward 0.5."""
+        """Posterior p(y=1|x) using probit approximation: sigmoid(mu / sqrt(1 + pi*var/8)). 
+        Uncertain inputs are pulled toward 0.5"""
         mu, var = self.decision_function(X, return_var=True)
         return sigmod(mu / np.sqrt(1.0 + np.pi * var / 8.0))
 
     def predict_proba_mc(self, X, n_samples=500):
-        """Monte Carlo posterior predictive, for checking the probit approximation."""
+        """Monte Carlo posterior  used for checking the probit approximation."""
         W = self.rng.multivariate_normal(self.m, self.S, size=n_samples)
         return sigmod(self._design(X) @ W.T).mean(axis=1)
 
@@ -85,14 +84,14 @@ class BayesianLogisticRegression:
         return self.rng.multivariate_normal(self.m, self.S, size=n)
 
     def log_evidence(self):
-        """Laplace approximation to log p(y | alpha). Use to compare alpha values without touching test data."""
+        """Laplace approximation to compare alpha values without touching test data."""
         d = len(self.m)
         _, logdet_H = np.linalg.slogdet(self._H)
         log_prior_norm = 0.5 * np.sum(np.log(self._a0)) - 0.5 * d * np.log(2 * np.pi)
         return -self._map_nlp + log_prior_norm + 0.5 * d * np.log(2 * np.pi) - 0.5 * logdet_H
 
     def summary(self, feature_names, z=1.96):
-        """Per-feature posterior mean, sd, 95% credible interval, odds ratio (+CI), P(weight > 0)."""
+        """posterior mean, sd, 95% credible interval, log odds ratio (+CI)"""
         from math import erf, sqrt
         names = ["Intercept"] + list(feature_names)
         sd = np.sqrt(np.diag(self.S))
