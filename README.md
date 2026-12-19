@@ -107,3 +107,11 @@ diabetes-mlp/
 - Keep model code in `src/`, and keep notebooks for experiments and plots.
 - Don't commit data files.
 - Don't use scikit-learn or other prebuilt modeling packages in the MLP code, including helpers like `train_test_split` or `roc_auc_score`.
+
+## 6. Time series (glucose forecasting)
+Data: ShanghaiT2DM, from Zhao et al., "Chinese diabetes datasets for data-driven machine learning," Scientific Data (2023). Download from
+https://doi.org/10.6084/m9.figshare.c.6310860 and unzip the T2DM files into data/raw/Shanghai_data/Shanghai_T2DM/.
+
+Code: src/timeseries.py (AR model by hand with NumPy). Notebook: notebooks/timeseries.ipynb.
+Method: each patient is modeled separately (15-minute CGM readings, about 14 days each),
+split 70/15/15 in time order. AR(6) is compared with a naive "next = last" baseline.
